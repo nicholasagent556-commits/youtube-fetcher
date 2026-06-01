@@ -6,17 +6,20 @@
 const https = require('https');
 
 /**
- * Extract video ID from various YouTube URL formats
+ * Extract video ID from YouTube URL
  */
 function extractVideoId(url) {
-  const patterns = [
-    /(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed\/|youtube\.com/v/)([a-zA-Z0-9_-]{11})/,
-    /^([a-zA-Z0-9_-]{11})$/
-  ];
-  
-  for (const pattern of patterns) {
-    const match = url.match(pattern);
+  // Handle youtu.be format
+  if (url.includes('youtu.be/')) {
+    const match = url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
     if (match) return match[1];
+  }
+  // Handle youtube.com watch/embed/v format
+  const match = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+  if (match) return match[1];
+  // Handle bare video ID
+  if (url.length === 11 && /^[a-zA-Z0-9_-]+$/.test(url)) {
+    return url;
   }
   return null;
 }
@@ -31,7 +34,7 @@ function fetchVideo(url) {
       return reject(new Error('Invalid YouTube URL'));
     }
     
-    const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`;
+    const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + videoId)}&format=json`;
     
     https.get(oembedUrl, (res) => {
       let data = '';
@@ -63,7 +66,7 @@ module.exports = { fetchVideo, fetchVideos, extractVideoId };
 if (require.main === module) {
   const url = process.argv[2];
   if (!url) {
-    console.log('Usage: node fetcher.js <youtube-url>');
+    console.log('Usage: node src/fetcher.js <youtube-url>');
     process.exit(1);
   }
   fetchVideo(url)
